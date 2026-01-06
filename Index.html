@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro Dice Token Arena</title>
+    <style>
+        :root {
+            --primary: #1e272e;
+            --secondary: #485460;
+            --accent: #ffdd59;
+            --success: #05c46b;
+            --danger: #ff5e57;
+            --white: #ffffff;
+        }
+        body { font-family: 'Inter', sans-serif; background: #0f1418; color: var(--white); margin: 0; padding: 10px; }
+        .wrapper { max-width: 1000px; margin: 0 auto; display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+        .main-panel, .side-panel { background: var(--primary); padding: 20px; border-radius: 12px; border: 1px solid #333; }
+        
+        /* Stats Cards */
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+        .stat-card { background: var(--secondary); padding: 10px; border-radius: 8px; text-align: center; border-bottom: 3px solid var(--accent); }
+        .stat-card h4 { margin: 0; font-size: 0.8em; text-transform: uppercase; color: #ccc; }
+        .stat-card p { margin: 5px 0 0; font-size: 1.2em; font-weight: bold; color: var(--accent); }
+
+        /* Game Controls */
+        .controls { background: #2f3640; padding: 15px; border-radius: 8px; margin-bottom: 20px; }
+        .btn-group { display: flex; gap: 5px; margin-top: 10px; }
+        button { flex: 1; padding: 12px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; transition: 0.2s; }
+        .btn-start { background: var(--success); color: white; font-size: 1.1em; }
+        .btn-start:disabled { background: #555; cursor: not-allowed; }
+        .btn-util { background: #57606f; color: white; font-size: 0.8em; }
+
+        /* Dice Section */
+        .dice-area { text-align: center; padding: 20px; background: #000; border-radius: 10px; margin-bottom: 20px; position: relative; }
+        .dice-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; justify-items: center; max-width: 300px; margin: 0 auto; }
+        .die { width: 60px; height: 60px; background: white; color: black; border-radius: 10px; display: flex; 
+               align-items: center; justify-content: center; font-size: 2em; font-weight: 800; border: 3px solid #ddd; }
+        .shake { animation: shake 0.2s infinite; }
+        @keyframes shake { 0% { transform: translate(2px, 1px); } 50% { transform: translate(-1px, -2px); } 100% { transform: translate(1px, 2px); } }
+
+        /* Tables & Lists */
+        table { width: 100%; border-collapse: collapse; font-size: 0.85em; }
+        th, td { padding: 8px; text-align: left; border-bottom: 1px solid #333; }
+        .leaderboard-list { list-style: none; padding: 0; }
+        .leaderboard-item { display: flex; justify-content: space-between; padding: 8px; border-bottom: 1px solid #333; }
+        .timer-ring { font-size: 2em; font-weight: bold; color: var(--danger); }
+        
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="wrapper">
+    <div class="main-panel">
+        <h2 style="margin-top:0">🎲 Token Arena <span id="id-badge" style="float:right; color:var(--accent)">Guest</span></h2>
+        
+        <div id="setup-screen">
+            <div class="controls">
+                <h3>1. Bank Entry</h3>
+                <input type="tel" id="u-phone" placeholder="Phone Number" style="width:100%; padding:10px; margin-bottom:10px;">
+                <button class="btn-start" onclick="initPlayer()">Verify & Open Bank</button>
+            </div>
+        </div>
+
+        <div id="game-screen" class="hidden">
+            <div class="stats-grid">
+                <div class="stat-card"><h4>Bank Tokens</h4><p id="stat-tokens">0</p></div>
+                <div class="stat-card"><h4>Cash Balance</h4><p id="stat-cash">5000</p></div>
+                <div class="stat-card"><h4>Rolls Left</h4><p id="stat-rolls">0</p></div>
+            </div>
+
+            <div class="dice-area">
+                <div id="timer-box" class="timer-ring">01:00</div>
+                <div class="dice-grid" id="dice-container">
+                    <div class="die">?</div><div class="die">?</div><div class="die">?</div>
+                    <div class="die">?</div><div class="die">?</div><div class="die">?</div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                    <div>
+                        <label>Predict Number</label>
+                        <select id="bet-number" style="width:100%; padding:10px;">
+                            <option value="1">Number 1</option><option value="2">Number 2</option>
+                            <option value="3">Number 3</option><option value="4">Number 4</option>
+                            <option value="5">Number 5</option><option value="6">Number 6</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Bet Amount (2-10)</label>
+                        <input type="number" id="bet-qty" value="2" min="2" max="10" style="width:100%; padding:10px;">
+                    </div>
+                </div>
+                <div class="btn-group">
+                    <button class="btn-util" onclick="buyTokens(1)">+1 Token (Nu 100)</button>
+                    <button class="btn-util" onclick="buyTokens(5)">+5 Tokens (Nu 500)</button>
+                </div>
+                <button id="play-btn" class="btn-start" style="margin-top:15px;" onclick="startRound()">START ROUND (1:00)</button>
+            </div>
+
+            <h3>Session History</h3>
+            <table id="history-table">
+                <thead><tr><th>Guess</th><th>Hits</th><th>Result</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="side-panel">
+        <h3>Top Players</h3>
+        <div id="leaderboard" class="leaderboard-list">
+            <div class="leaderboard-item"><span>ID: A</span> <span>150 Tokens</span></div>
+            <div class="leaderboard-item"><span>ID: K</span> <span>120 Tokens</span></div>
+            <div class="leaderboard-item"><span>ID: R</span> <span>90 Tokens</span></div>
+        </div>
+        
+        <div style="margin-top:40px;">
+            <h3>Exchange Rate</h3>
+            <p style="font-size:0.8em; color:#aaa;">1 Token = Nu 100<br>Withdrawals processed instantly to your verified phone.</p>
+            <button class="btn-util" onclick="withdraw()">Withdraw Cash</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let userData = { id: '', phone: '', tokens: 0, cash: 5000 };
+    let isRolling = false;
+
+    function initPlayer() {
+        const phone = document.getElementById('u-phone').value;
+        if(phone.length < 8) return alert("Enter valid phone");
+        
+        userData.phone = phone;
+        userData.id = "ID-" + String.fromCharCode(65 + Math.floor(Math.random() * 26));
+        
+        document.getElementById('setup-screen').classList.add('hidden');
+        document.getElementById('game-screen').classList.remove('hidden');
+        document.getElementById('id-badge').innerText = userData.id;
+        refreshUI();
+    }
+
+    function refreshUI() {
+        document.getElementById('stat-tokens').innerText = userData.tokens;
+        document.getElementById('stat-cash').innerText = "Nu " + userData.cash;
+    }
+
+    function buyTokens(n) {
+        if(userData.cash >= (n * 100)) {
+            userData.cash -= (n * 100);
+            userData.tokens += n;
+            refreshUI();
+        } else { alert("Not enough cash!"); }
+    }
+
+    function startRound() {
+        let bet = parseInt(document.getElementById('bet-qty').value);
+        if(userData.tokens < bet) return alert("Need more tokens!");
+        if(bet < 2 || bet > 10) return alert("Min 2, Max 10 tokens per roll");
+
+        document.getElementById('play-btn').disabled = true;
+        let countdown = 60;
+        const timerDisplay = document.getElementById('timer-box');
+
+        let interval = setInterval(() => {
+            countdown--;
+            timerDisplay.innerText = `00:${countdown < 10 ? '0'+countdown : countdown}`;
+            
+            if(countdown <= 0) {
+                clearInterval(interval);
+                rollDice(bet);
+            }
+        }, 1000);
+    }
+
+    function rollDice(bet) {
+        userData.tokens -= bet;
+        refreshUI();
+        
+        const diceBox = document.getElementById('dice-container');
+        const guess = parseInt(document.getElementById('bet-number').value);
+        
+        // Add shake effect
+        diceBox.querySelectorAll('.die').forEach(d => d.classList.add('shake'));
+
+        setTimeout(() => {
+            diceBox.innerHTML = '';
+            let hits = 0;
+            let results = [];
+
+            for(let i=0; i<6; i++) {
+                let val = Math.floor(Math.random() * 6) + 1;
+                results.push(val);
+                if(val === guess) hits++;
+                diceBox.innerHTML += `<div class="die">${val}</div>`;
+            }
+
+            processWin(hits, bet, guess);
+            document.getElementById('play-btn').disabled = false;
+        }, 2000);
+    }
+
+    function processWin(hits, bet, guess) {
+        let win = 0;
+        let status = "Lost";
+
+        if(hits === 1) { win = bet; status = "Draw"; }
+        else if(hits >= 2) { win = bet * hits; status = "WIN!"; }
+
+        userData.tokens += win;
+        refreshUI();
+
+        // Update History
+        const table = document.getElementById('history-table').getElementsByTagName('tbody')[0];
+        const row = table.insertRow(0);
+        row.innerHTML = `<td>${guess}</td><td>${hits}</td><td style="color:${win > 0 ? '#05c46b' : '#ff5e57'}">${status} (+${win})</td>`;
+        if(table.rows.length > 5) table.deleteRow(5);
+    }
+
+    function withdraw() {
+        if(userData.tokens === 0) return alert("No tokens to withdraw");
+        let cash = userData.tokens * 100;
+        userData.cash += cash;
+        alert(`Transferred Nu ${cash} to phone ${userData.phone}`);
+        userData.tokens = 0;
+        refreshUI();
+    }
+</script>
+
+</body>
+</html>
